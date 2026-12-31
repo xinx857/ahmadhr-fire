@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AHMADHR : BATTLE ROYALE HD</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0a0f18; color: #fff; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+
+    /* Lobby Overlay */
+    #lobby {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at center, rgba(16, 30, 54, 0.92), rgba(7, 11, 20, 0.98));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 20; padding: 20px; text-align: center;
+    }
+    .logo-title {
+      font-size: 2.1rem; font-weight: 900; letter-spacing: 2px;
+      background: linear-gradient(90deg, #00f2fe, #4facfe, #f093fb);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 30px rgba(0, 242, 254, 0.3);
+    }
+    .sub-tag { color: #94a3b8; font-size: 0.85rem; margin-top: 4px; letter-spacing: 1px; }
+    .lobby-card {
+      background: rgba(15, 23, 42, 0.9); border: 1px solid #00f2fe44;
+      border-radius: 16px; padding: 20px; width: 100%; max-width: 340px; margin-top: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    .lobby-card input {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155;
+      background: #090d16; color: #fff; font-size: 1rem; text-align: center; margin-bottom: 14px;
+      outline: none; font-weight: bold;
+    }
+    .play-btn {
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff;
+      font-size: 1.1rem; font-weight: 900; letter-spacing: 1px; cursor: pointer;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
+    }
+    .play-btn:active { transform: scale(0.96); }
+
+    /* HUD */
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; display: none; }
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: flex-start; padding: 12px;
+    }
+    .stats-box {
+      display: flex; gap: 8px;
+    }
+    .pill {
+      background: rgba(10, 15, 25, 0.8); border: 1px solid rgba(255,255,255,0.15);
+      padding: 6px 12px; border-radius: 8px; font-weight: 800; font-size: 0.9rem;
+      backdrop-filter: blur(4px);
+    }
+    .pill span { color: #fbbf24; }
+    #killFeed {
+      position: fixed; top: 55px; left: 12px; font-size: 0.75rem; color: #e2e8f0;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .feed-item {
+      background: rgba(0, 0, 0, 0.65); padding: 4px 8px; border-radius: 6px;
+      border-left: 3px solid #ef4444;
+    }
+
+    /* Bottom HP & Weapon Bar */
+    .bottom-hud {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      width: 240px; text-align: center;
+    }
+    .weapon-tag {
+      font-size: 0.8rem; font-weight: bold; color: #38bdf8; margin-bottom: 4px;
+      text-shadow: 0 1px 3px #000;
+    }
+    .hp-wrap {
+      width: 100%; height: 14px; background: rgba(0,0,0,0.75);
+      border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; overflow: hidden;
+    }
+    #hpFill {
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, #16a34a, #4ade80); transition: width 0.15s;
+    }
+
+    /* Touch Controls */
+    #joyZone {
+      position: fixed; bottom: 25px; left: 25px; width: 120px; height: 120px;
+      background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50%; pointer-events: auto; touch-action: none;
+    }
+    #joyKnob {
+      position: absolute; top: 35px; left: 35px; width: 46px; height: 46px;
+      background: radial-gradient(circle, #00f2fe, #0284c7); border-radius: 50%;
+      box-shadow: 0 0 12px #00f2fe;
+    }
+    .action-btns {
+      position: fixed; bottom: 25px; right: 25px; display: flex; gap: 12px; align-items: flex-end;
+      pointer-events: auto;
+    }
+    .fire-btn {
+      width: 82px; height: 82px; border-radius: 50%;
+      background: radial-gradient(circle, #ef4444, #991b1b);
+      border: 3px solid rgba(255,255,255,0.4); color: #fff; font-weight: 900; font-size: 0.95rem;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.6); touch-action: none;
+    }
+    .fire-btn:active { transform: scale(0.92); }
+    .heal-btn {
+      width: 54px; height: 54px; border-radius: 50%;
+      background: radial-gradient(circle, #22c55e, #15803d);
+      border: 2px solid rgba(255,255,255,0.4); color: #fff; font-weight: bold; font-size: 0.75rem;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.5);
+    }
+
+    /* Game Over */
+    #endScreen {
+      position: fixed; inset: 0; background: rgba(7, 11, 20, 0.92);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 30; text-align: center; padding: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOBBY -->
+  <div id="lobby">
+    <div class="logo-title">🔥 AHMADHR 🔥</div>
+    <div class="sub-tag">BATTLE ROYALE • 50 PLAYERS HD EDITION</div>
+    <div class="lobby-card">
+      <div style="font-size:0.8rem; color:#38bdf8; margin-bottom:6px;">ENTER PLAYER NAME</div>
+      <input type="text" id="playerNameInput" value="AHMADHR" maxlength="14" />
+      <button class="play-btn" onclick="startMatch()">🪂 DROP INTO BATTLE</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="top-bar">
+      <div class="stats-box">
+        <div class="pill">ALIVE: <span id="aliveCount">50</span></div>
+        <div class="pill">KILLS: <span id="killCount">0</span></div>
+      </div>
+      <canvas id="minimap" width="95" height="95" style="border-radius:10px; border:2px solid rgba(255,255,255,0.3); background:rgba(0,0,0,0.65);"></canvas>
+    </div>
+
+    <div id="killFeed"></div>
+
+    <div class="bottom-hud">
+      <div class="weapon-tag" id="weaponInfo">🔫 M416 RIFLE • MEDKITS: <span id="medCount">2</span></div>
+      <div class="hp-wrap"><div id="hpFill"></div></div>
+    </div>
+
+    <!-- Joystick & Fire Controls -->
+    <div id="joyZone"><div id="joyKnob"></div></div>
+    <div class="action-btns">
+      <button class="heal-btn" onclick="useMedkit()">💊<br>HEAL</button>
+      <button class="fire-btn" id="fireBtn">🔥<br>FIRE</button>
+    </div>
+  </div>
+
+  <!-- END SCREEN -->
+  <div id="endScreen">
+    <h1 id="endTitle" style="font-size:2.4rem; margin-bottom:8px;">🏆 BOOYAH! #1</h1>
+    <p id="endStats" style="color:#cbd5e1; font-size:1.1rem; margin-bottom:24px;"></p>
+    <button class="play-btn" style="max-width:240px;" onclick="location.reload()">🔄 PLAY AGAIN</button>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const miniCanvas = document.getElementById("minimap");
+    const mCtx = miniCanvas.getContext("2d");
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Audio Synthesizer
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(freq, type, dur, vol = 0.08) {
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    // World Settings
+    const MAP_SIZE = 2400;
+    let safeZone = { x: MAP_SIZE / 2, y: MAP_SIZE / 2, r: 1500 };
+    let players = [], bullets = [], particles = [], lootItems = [], obstacles = [];
+    let me = null, running = false, firing = false, lastShot = 0;
+    let joyVec = { x: 0, y: 0 };
+
+    const BOT_NAMES = [
+      "Viper","Ghost","Blaze","Cobra","Reaper","Venom","Shadow","Titan","Rogue","Hunter",
+      "SniperX","Wolf","Storm","Fury","Draco","Phantom","Knight","Falcon","Badsah","Raju",
+      "Zoro","Kira","Ace","Nova","Rex","Max","Leo","Devil","King","Joker","Cyber","Ninja",
+      "Rocky","Tiger","Eagle","Alpha","Bravo","Delta","Omega","Hawk","Bullet","Frost","Pyro",
+      "Spike","Tank","Zero","Mortal","Scout","Dynamo"
+    ];
+
+    function initWorld(myName) {
+      players = []; bullets = []; particles = []; lootItems = []; obstacles = [];
+      safeZone = { x: MAP_SIZE / 2, y: MAP_SIZE / 2, r: 1550 };
+
+      // Generate HD Trees & Rocks
+      for (let i = 0; i < 65; i++) {
+        obstacles.push({
+          x: 150 + Math.random() * (MAP_SIZE - 300),
+          y: 150 + Math.random() * (MAP_SIZE - 300),
+          r: 28 + Math.random() * 24,
+          type: Math.random() > 0.4 ? "tree" : "rock"
+        });
+      }
+
+      // Generate Loot Crates
+      for (let i = 0; i < 45; i++) {
+        lootItems.push({
+          x: 120 + Math.random() * (MAP_SIZE - 240),
+          y: 120 + Math.random() * (MAP_SIZE - 240),
+          type: Math.random() > 0.45 ? "medkit" : "upgrade"
+        });
+      }
+
+      // Create Main Player (AHMADHR)
+      me = {
+        id: 0, name: myName || "AHMADHR", isBot: false,
+        x: MAP_SIZE / 2 + (Math.random() * 400 - 200),
+        y: MAP_SIZE / 2 + (Math.random() * 400 - 200),
+        r: 18, angle: 0, hp: 100, maxHp: 100, speed: 3.4,
+        color: "#00f2fe", kills: 0, medkits: 2, dmg: 24, fireRate: 180
+      };
+      players.push(me);
+
+      // Create 49 AI Bots (Total 50 Players)
+      for (let i = 1; i < 50; i++) {
+        players.push({
+          id: i, name: BOT_NAMES[i - 1] || `Bot_${i}`, isBot: true,
+          x: 150 + Math.random() * (MAP_SIZE - 300),
+          y: 150 + Math.random() * (MAP_SIZE - 300),
+          r: 18, angle: Math.random() * Math.PI * 2,
+          hp: 100, maxHp: 100, speed: 2.3 + Math.random() * 0.6,
+          color: `hsl(${Math.random() * 360}, 75%, 55%)`,
+          kills: 0, dmg: 14, lastShot: 0, moveTimer: 0
+        });
+      }
+    }
+
+    function addKillFeed(text) {
+      const feed = document.getElementById("killFeed");
+      const el = document.createElement("div");
+      el.className = "feed-item";
+      el.innerText = text;
+      feed.prepend(el);
+      if (feed.children.length > 4) feed.lastChild.remove();
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    function spawnParticles(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1 + Math.random() * 4;
+        particles.push({
+          x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          life: 18 + Math.random() * 10, color, r: 2 + Math.random() * 3
+        });
+      }
+    }
+
+    function shootBullet(shooter) {
+      const muzzleX = shooter.x + Math.cos(shooter.angle) * 24;
+      const muzzleY = shooter.y + Math.sin(shooter.angle) * 24;
+      bullets.push({
+        x: muzzleX, y: muzzleY,
+        vx: Math.cos(shooter.angle) * 13,
+        vy: Math.sin(shooter.angle) * 13,
+        owner: shooter, dmg: shooter.dmg, life: 55
+      });
+      spawnParticles(muzzleX, muzzleY, "#fbbf24", 3);
+      if (!shooter.isBot) playSound(260, "sawtooth", 0.08, 0.06);
+    }
+
+    function useMedkit() {
+      if (!me || me.hp <= 0 || me.medkits <= 0 || me.hp >= 100) return;
+      me.medkits--;
+      me.hp = Math.min(100, me.hp + 45);
+      document.getElementById("medCount").innerText = me.medkits;
+      playSound(620, "sine", 0.25, 0.1);
+      spawnParticles(me.x, me.y, "#4ade80", 12);
+    }
+
+    // Touch Joystick Logic
+    const joyZone = document.getElementById("joyZone");
+    const joyKnob = document.getElementById("joyKnob");
+    let joyTouchId = null;
+
+    joyZone.addEventListener("touchstart", e => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      joyTouchId = t.identifier;
+      updateJoy(t);
+    });
+    joyZone.addEventListener("touchmove", e => {
+      e.preventDefault();
+      for (let t of e.changedTouches) {
+        if (t.identifier === joyTouchId) updateJoy(t);
+      }
+    });
+    joyZone.addEventListener("touchend", e => {
+      for (let t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          joyTouchId = null;
+          joyVec = { x: 0, y: 0 };
+          joyKnob.style.transform = `translate(0px, 0px)`;
+        }
+      }
+    });
+
+    function updateJoy(touch) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = touch.clientX - cx;
+      let dy = touch.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      const maxR = 38;
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec = { x: dx / maxR, y: dy / maxR };
+      if (dist > 5 && me) me.angle = Math.atan2(dy, dx);
+    }
+
+    // Fire Button
+    const fireBtn = document.getElementById("fireBtn");
+    fireBtn.addEventListener("touchstart", e => { e.preventDefault(); firing = true; });
+    fireBtn.addEventListener("touchend", e => { e.preventDefault(); firing = false; });
+    fireBtn.addEventListener("mousedown", () => firing = true);
+    window.addEventListener("mouseup", () => firing = false);
+
+    // Keyboard Support
+    const keys = {};
+    window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; if (e.code === "Space") firing = true; });
+    window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; if (e.code === "Space") firing = false; });
+
+    function startMatch() {
+      const name = document.getElementById("playerNameInput").value.trim() || "AHMADHR";
+      document.getElementById("lobby").style.display = "none";
+      document.getElementById("hud").style.display = "block";
+      initWorld(name);
+      running = true;
+      requestAnimationFrame(gameLoop);
+    }
+
+    function update() {
+      const now = Date.now();
+
+      // Shrink Safe Zone
+      if (safeZone.r > 180) safeZone.r -= 0.18;
+
+      // Move Player
+      if (me && me.hp > 0) {
+        let mx = joyVec.x, my = joyVec.y;
+        if (keys["w"] || keys["arrowup"]) my = -1;
+        if (keys["s"] || keys["arrowdown"]) my = 1;
+        if (keys["a"] || keys["arrowleft"]) mx = -1;
+        if (keys["d"] || keys["arrowright"]) mx = 1;
+
+        if (mx !== 0 || my !== 0) {
+          const len = Math.hypot(mx, my);
+          me.x = Math.max(30, Math.min(MAP_SIZE - 30, me.x + (mx / len) * me.speed));
+          me.y = Math.max(30, Math.min(MAP_SIZE - 30, me.y + (my / len) * me.speed));
+          if (joyTouchId === null) me.angle = Math.atan2(my, mx);
+        }
+
+        // Auto-aim towards nearest enemy when firing
+        if (firing) {
+          let nearest = null, minDist = 420;
+          players.forEach(p => {
+            if (p.id !== me.id && p.hp > 0) {
+              const d = Math.hypot(p.x - me.x, p.y - me.y);
+              if (d < minDist) { minDist = d; nearest = p; }
+            }
+          });
+          if (nearest) me.angle = Math.atan2(nearest.y - me.y, nearest.x - me.x);
+          if (now - lastShot > me.fireRate) {
+            shootBullet(me);
+            lastShot = now;
+          }
+        }
+
+        // Collect Loot
+        for (let i = lootItems.length - 1; i >= 0; i--) {
+          const item = lootItems[i];
+          if (Math.hypot(me.x - item.x, me.y - item.y) < 32) {
+            if (item.type === "medkit") {
+              me.medkits++;
+              document.getElementById("medCount").innerText = me.medkits;
+              addKillFeed("💊 Picked up a Medkit!");
+            } else {
+              me.dmg = 34;
+              me.fireRate = 140;
+              document.getElementById("weaponInfo").innerHTML = `🔥 SCAR-L MAX • MEDKITS: <span id="medCount">${me.medkits}</span>`;
+              addKillFeed("⚡ Upgraded to SCAR-L Rifle!");
+            }
+            playSound(500, "triangle", 0.15);
+            lootItems.splice(i, 1);
+          }
+        }
+      }
+
+      // AI Bots Logic & Zone Damage
+      players.forEach(p => {
+        if (p.hp <= 0) return;
+
+        // Zone Damage
+        const distCenter = Math.hypot(p.x - safeZone.x, p.y - safeZone.y);
+        if (distCenter > safeZone.r) {
+          p.hp -= 0.15;
+          if (p.hp <= 0) {
+            p.hp = 0;
+            addKillFeed(`☠️ ${p.name} died outside Safe Zone`);
+          }
+        }
+
+        if (!p.isBot) return;
+
+        // Bot target search
+        let target = null, bestD = 380;
+        players.forEach(other => {
+          if (other.id !== p.id && other.hp > 0) {
+            const d = Math.hypot(other.x - p.x, other.y - p.y);
+            if (d < bestD) { bestD = d; target = other; }
+          }
+        });
+
+        if (target) {
+          p.angle = Math.atan2(target.y - p.y, target.x - p.x);
+          if (bestD > 160) {
+            p.x += Math.cos(p.angle) * p.speed;
+            p.y += Math.sin(p.angle) * p.speed;
+          }
+          if (now - p.lastShot > 650 + Math.random() * 400) {
+            shootBullet(p);
+            p.lastShot = now;
+          }
+        } else {
+          if (distCenter > safeZone.r - 100) {
+            p.angle = Math.atan2(safeZone.y - p.y, safeZone.x - p.x);
+          } else if (now > p.moveTimer) {
+            p.angle += (Math.random() - 0.5) * 2;
+            p.moveTimer = now + 1500 + Math.random() * 2000;
+          }
+          p.x = Math.max(30, Math.min(MAP_SIZE - 30, p.x + Math.cos(p.angle) * p.speed));
+          p.y = Math.max(30, Math.min(MAP_SIZE - 30, p.y + Math.sin(p.angle) * p.speed));
+        }
+      });
+
+      // Bullets Update
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx; b.y += b.vy; b.life--;
+
+        let hitObs = obstacles.some(o => Math.hypot(b.x - o.x, b.y - o.y) < o.r);
+        if (hitObs || b.life <= 0) {
+          if (hitObs) spawnParticles(b.x, b.y, "#94a3b8", 4);
+          bullets.splice(i, 1);
+          continue;
+        }
+
+        for (let p of players) {
+          if (p.hp > 0 && p.id !== b.owner.id && Math.hypot(b.x - p.x, b.y - p.y) < p.r + 4) {
+            p.hp -= b.dmg;
+            spawnParticles(b.x, b.y, "#ef4444", 6);
+            bullets.splice(i, 1);
+            if (p.hp <= 0) {
+              p.hp = 0;
+              b.owner.kills++;
+              spawnParticles(p.x, p.y, "#fbbf24", 18);
+              addKillFeed(`🔫 ${b.owner.name} eliminated ${p.name}`);
+              if (b.owner.id === me.id) playSound(750, "square", 0.2);
+            }
+            break;
+          }
+        }
+      }
+
+      // Particles Update
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      // HUD & Match End Check
+      const alivePlayers = players.filter(p => p.hp > 0);
+      document.getElementById("aliveCount").innerText = alivePlayers.length;
+      document.getElementById("killCount").innerText = me.kills;
+      document.getElementById("hpFill").style.width = `${Math.max(0, me.hp)}%`;
+
+      if (me.hp <= 0 || alivePlayers.length === 1) {
+        running = false;
+        document.getElementById("endScreen").style.display = "flex";
+        if (me.hp > 0) {
+          document.getElementById("endTitle").innerText = "🏆 BOOYAH! #1";
+          document.getElementById("endTitle").style.color = "#fbbf24";
+          document.getElementById("endStats").innerText = `${me.name} won with ${me.kills} Kills!`;
+        } else {
+          document.getElementById("endTitle").innerText = `💀 RANK #${alivePlayers.length + 1}`;
+          document.getElementById("endTitle").style.color = "#ef4444";
+          document.getElementById("endStats").innerText = `Eliminated! Total Kills: ${me.kills}`;
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const camX = me.x - canvas.width / 2;
+      const camY = me.y - canvas.height / 2;
+
+      ctx.save();
+      ctx.translate(-camX, -camY);
+
+      // HD Grass Ground & Grid
+      ctx.fillStyle = "#16261d";
+      ctx.fillRect(0, 0, MAP_SIZE, MAP_SIZE);
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= MAP_SIZE; x += 80) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, MAP_SIZE); ctx.stroke();
+      }
+      for (let y = 0; y <= MAP_SIZE; y += 80) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(MAP_SIZE, y); ctx.stroke();
+      }
+
+      // Map Border
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(0, 0, MAP_SIZE, MAP_SIZE);
+
+      // Safe Zone Circle
+      ctx.beginPath();
+      ctx.arc(safeZone.x, safeZone.y, safeZone.r, 0, Math.PI * 2);
+      ctx.strokeStyle = "#00f2fe";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Loot Crates
+      lootItems.forEach(item => {
+        ctx.fillStyle = item.type === "medkit" ? "#22c55e" : "#f59e0b";
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 12;
+        ctx.fillRect(item.x - 10, item.y - 10, 20, 20);
+        ctx.shadowBlur = 0;
+      });
+
+      // Players (HD Characters with Hands, Gun & Shadow)
+      players.forEach(p => {
+        if (p.hp <= 0) return;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        // Name & HP above character
+        ctx.fillStyle = p.id === me.id ? "#00f2fe" : "#fff";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(p.name, 0, -28);
+
+        ctx.fillStyle = "rgba(0,0,0,0.6)";
+        ctx.fillRect(-18, -23, 36, 4);
+        ctx.fillStyle = p.id === me.id ? "#4ade80" : "#ef4444";
+        ctx.fillRect(-18, -23, 36 * (p.hp / p.maxHp), 4);
+
+        ctx.rotate(p.angle);
+
+        // Drop Shadow
+        ctx.fillStyle = "rgba(0,0,0,0.4)";
+        ctx.beginPath(); ctx.arc(3, 4, p.r, 0, Math.PI * 2); ctx.fill();
+
+        // Gun Barrel
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(10, -4, 18, 8);
+
+        // Character Body
+        const grad = ctx.createRadialGradient(-4, -4, 2, 0, 0, p.r);
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.3, p.color);
+        grad.addColorStop(1, "#0f172a");
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill();
+
+        // Hands
+        ctx.fillStyle = "#f1c27d";
+        ctx.beginPath(); ctx.arc(12, 8, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(16, -6, 5, 0, Math.PI * 2); ctx.fill();
+
+        ctx.restore();
+      });
+
+      // HD Obstacles (Trees & Rocks with Shadows)
+      obstacles.forEach(o => {
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath(); ctx.arc(o.x + 6, o.y + 8, o.r, 0, Math.PI * 2); ctx.fill();
+
+        if (o.type === "tree") {
+          const tGrad = ctx.createRadialGradient(o.x - 8, o.y - 8, 4, o.x, o.y, o.r);
+          tGrad.addColorStop(0, "#4ade80");
+          tGrad.addColorStop(1, "#14532d");
+          ctx.fillStyle = tGrad;
+        } else {
+          const rGrad = ctx.createRadialGradient(o.x - 8, o.y - 8, 4, o.x, o.y, o.r);
+          rGrad.addColorStop(0, "#94a3b8");
+          rGrad.addColorStop(1, "#334155");
+          ctx.fillStyle = rGrad;
+        }
+        ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Bullets with Glow
+      bullets.forEach(b => {
+        ctx.fillStyle = "#fef08a";
+        ctx.shadowColor = "#f59e0b";
+        ctx.shadowBlur = 10;
+        ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+      });
+
+      // Particles
+      particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = pt.life / 28;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+
+      ctx.restore();
+
+      // Draw Mini-Map
+      mCtx.clearRect(0, 0, 95, 95);
+      const scale = 95 / MAP_SIZE;
+      mCtx.strokeStyle = "#00f2fe";
+      mCtx.lineWidth = 1.5;
+      mCtx.beginPath();
+      mCtx.arc(safeZone.x * scale, safeZone.y * scale, safeZone.r * scale, 0, Math.PI * 2);
+      mCtx.stroke();
+
+      players.forEach(p => {
+        if (p.hp <= 0) return;
+        mCtx.fillStyle = p.id === me.id ? "#00f2fe" : "#ef4444";
+        mCtx.fillRect(p.x * scale - 1.5, p.y * scale - 1.5, 3, 3);
+      });
+    }
+
+    function gameLoop() {
+      if (!running) return;
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+  </script>
+</body>
+</html>
